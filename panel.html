@@ -1,0 +1,229 @@
+<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <style>
+      body {
+        margin: 0;
+        padding: 12px;
+        font-family: system-ui, sans-serif;
+        font-size: 13px;
+        line-height: 1.45;
+        color: var(--orca-foreground, #ddd);
+        background: var(--orca-background, transparent);
+      }
+      h1 {
+        font-size: 14px;
+        margin: 0 0 2px;
+      }
+      h2 {
+        font-size: 12px;
+        margin: 16px 0 6px;
+        text-transform: uppercase;
+        letter-spacing: 0.04em;
+        color: var(--orca-muted-foreground, #999);
+      }
+      .muted {
+        color: var(--orca-muted-foreground, #999);
+      }
+      .name {
+        font-size: 18px;
+        font-weight: 600;
+        margin: 8px 0 2px;
+      }
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        font-variant-numeric: tabular-nums;
+      }
+      td {
+        padding: 2px 8px 2px 0;
+        white-space: nowrap;
+      }
+      td:last-child {
+        text-align: right;
+        padding-right: 0;
+      }
+      pre {
+        margin: 0;
+        padding: 8px;
+        border: 1px solid var(--orca-border, #555);
+        border-radius: 6px;
+        white-space: pre-wrap;
+        overflow-wrap: anywhere;
+        font-size: 12px;
+        max-height: 320px;
+        overflow: auto;
+      }
+      .row {
+        display: flex;
+        gap: 6px;
+        flex-wrap: wrap;
+        margin: 12px 0 0;
+      }
+      button {
+        padding: 6px 10px;
+        border: 1px solid var(--orca-border, #555);
+        border-radius: 6px;
+        background: var(--orca-secondary, #2a2a2a);
+        color: var(--orca-foreground, #ddd);
+        cursor: pointer;
+        font: inherit;
+      }
+      button:disabled {
+        opacity: 0.6;
+        cursor: default;
+      }
+      button:focus-visible {
+        outline: 2px solid var(--orca-primary, #6aa5ff);
+        outline-offset: 1px;
+      }
+      #message {
+        white-space: pre-line;
+      }
+      [hidden] {
+        display: none;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>Who is this agent?</h1>
+    <div class="muted" id="workspace"></div>
+
+    <div id="persona" hidden>
+      <div class="name" id="name"></div>
+      <h2>Soul Spec files</h2>
+      <table id="files"></table>
+      <div id="preview-block" hidden>
+        <h2 id="preview-title"></h2>
+        <pre id="preview"></pre>
+      </div>
+    </div>
+    <p id="message" hidden></p>
+
+    <div class="row">
+      <button id="refresh">Refresh</button>
+      <button id="scan">Run SoulScan</button>
+      <button id="souls">Installed souls</button>
+    </div>
+
+    <div id="output-block" hidden>
+      <h2 id="output-title"></h2>
+      <pre id="output"></pre>
+    </div>
+
+    <script>
+      'use strict'
+      // Orca injects a frozen window.orca before this script runs.
+      var el = function (id) {
+        return document.getElementById(id)
+      }
+
+      function request(name, timeoutMs) {
+        if (orca.plugin && orca.plugin.request) return orca.plugin.request(name, {}, { timeoutMs: timeoutMs })
+        return orca.host.call('plugin.request', { name: name, input: {}, timeoutMs: timeoutMs }).then(function (result) {
+          return result.output
+        })
+      }
+
+      function describe(error) {
+        return (error && (error.code ? error.code + ': ' : '') + (error.message || '')) || String(error)
+      }
+
+      var STATUS_TEXT = {
+        no_workspace: 'No workspace is focused.',
+        remote: 'This workspace is on another host. ClawSouls reads local workspaces only.',
+        unresolved: 'Could not find the folder of this workspace.'
+      }
+
+      function showMessage(text) {
+        el('persona').hidden = true
+        el('message').hidden = false
+        el('message').textContent = text
+      }
+
+      function render(persona) {
+        el('workspace').textContent = persona.path || persona.displayName || ''
+        if (persona.status !== 'ok') return showMessage(STATUS_TEXT[persona.status] || persona.status)
+        if (!persona.hasPersona) {
+          return showMessage(
+            'No Soul Spec persona in this workspace.\nInstall one: npx clawsouls install <owner/name>\nBrowse: clawsouls.ai/souls'
+          )
+        }
+        el('message').hidden = true
+        el('persona').hidden = false
+        el('name').textContent = persona.name || 'Unnamed persona'
+        var table = el('files')
+        table.textContent = ''
+        persona.files.forEach(function (file) {
+          var row = table.insertRow()
+          row.insertCell().textContent = file.name
+          row.insertCell().textContent = file.lines === null ? 'large file' : file.lines + ' lines'
+          row.insertCell().textContent = new Date(file.modifiedAt).toLocaleString(orca.locale || undefined, {
+            dateStyle: 'medium',
+            timeStyle: 'short'
+          })
+        })
+        el('preview-block').hidden = !persona.preview
+        if (persona.preview) {
+          el('preview-title').textContent = persona.preview.file
+          el('preview').textContent = persona.preview.text
+        }
+      }
+
+      function refresh() {
+        return request('persona.read', 15000).then(render, function (error) {
+          showMessage('Could not read the workspace: ' + describe(error))
+        })
+      }
+
+      function runInto(button, name, title, busy, summarize) {
+        button.disabled = true
+        el('output-block').hidden = false
+        el('output-title').textContent = title
+        el('output').textContent = busy
+        request(name, 110000)
+          .then(
+            function (result) {
+              el('output').textContent = summarize(result)
+            },
+            function (error) {
+              el('output').textContent = 'Failed: ' + describe(error)
+            }
+          )
+          .then(function () {
+            button.disabled = false
+          })
+      }
+
+      function cliText(result, okLine, alertLine) {
+        if (result.status && result.status !== 'ok') return STATUS_TEXT[result.status] || result.status
+        if (result.needsSoulJson) {
+          return (
+            'SoulScan checks a Soul Spec package, and this workspace has no soul.json.\n' +
+            'Create one with: npx clawsouls init\n' +
+            'Or run the integrity check from a terminal: npx clawsouls soulscan'
+          )
+        }
+        if (result.error === 'timeout') return 'Timed out.\n\n' + result.output
+        if (result.error) return result.output || 'Could not run clawsouls: ' + result.error
+        return (result.code === 0 ? okLine : alertLine + ' (exit ' + result.code + ')') + '\n\n' + result.output
+      }
+
+      el('refresh').addEventListener('click', refresh)
+      el('scan').addEventListener('click', function () {
+        runInto(this, 'scan.run', 'SoulScan', 'Scanning… the first run may download the clawsouls CLI.', function (result) {
+          return cliText(result, 'Result: no issues found.', 'Result: SoulScan reported findings')
+        })
+      })
+      el('souls').addEventListener('click', function () {
+        runInto(this, 'souls.list', 'Installed souls', 'Listing…', function (result) {
+          return cliText(result, 'Install: npx clawsouls install <owner/name>', 'clawsouls list failed')
+        })
+      })
+
+      orca.on('workspace.changed', refresh)
+      refresh()
+    </script>
+  </body>
+</html>
