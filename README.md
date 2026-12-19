@@ -16,6 +16,8 @@ Agent identity for your workspaces. Orca shows you what state each agent is in. 
 orca plugin install clawsouls/clawsouls-orca-plugin
 ```
 
+To update, run the same command again: an install without a tag pins the commit it fetched, so `orca plugin update` alone does not move it.
+
 Orca asks you to approve the plugin, because it runs a worker. It asks for one capability, `workspace:read`, to learn which workspace is focused and where its folder is.
 
 Needs Orca 1.4.276 or newer and Node.js (`npx`) on your `PATH`. The `clawsouls` CLI is used when installed, and fetched through `npx -y clawsouls` otherwise. If SoulScan times out on the `npx` path, install the CLI once with `npm install -g clawsouls`.
