@@ -4,7 +4,7 @@
   "execution": "trusted-worker",
   "id": "clawsouls",
   "name": "ClawSouls",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Agent identity for your workspaces: see which Soul Spec persona a workspace carries, run a SoulScan safety check, and give every agent the ClawSouls MCP server.",
   "author": { "name": "ClawSouls", "url": "https://clawsouls.ai" },
   "repository": "https://github.com/clawsouls/clawsouls-orca-plugin",

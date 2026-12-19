@@ -1,5 +1,5 @@
 // ClawSouls for Orca: the worker reads Soul Spec files of the focused workspace and runs the clawsouls CLI for the panel.
-import { runClawsouls } from './lib/cli.mjs'
+import { runClawsouls, scanFindings } from './lib/cli.mjs'
 import { findWorkspaceRow, inspectWorkspace, isLocalRow } from './lib/soul.mjs'
 
 const SCAN_TIMEOUT_MS = 90_000
@@ -52,7 +52,7 @@ export default async function activate(orca) {
     const persona = await inspectWorkspace(target.path)
     if (!persona.files.some((file) => file.name === 'soul.json')) return { ...target, needsSoulJson: true }
     const result = await runClawsouls(['scan', target.path], { cwd: target.path, timeoutMs: SCAN_TIMEOUT_MS, signal })
-    return { ...target, ...result }
+    return { ...target, ...result, findings: scanFindings(result.output) }
   })
 
   orca.panels.handle('souls.list', async (_input, { signal }) =>

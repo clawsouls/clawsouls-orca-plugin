@@ -60,3 +60,12 @@ test('only this machine counts as local', () => {
   assert.equal(isLocalRow({ hostId: 'ssh:box', path: '/repo' }), false)
   assert.equal(isLocalRow({ hostId: 'local', path: '\\\\WSL.localhost\\Ubuntu\\repo' }), false)
 })
+
+test('reads the totals line of a scan', async () => {
+  const { scanFindings } = await import('../lib/cli.mjs')
+  assert.deepEqual(scanFindings('Score: 95/100\n   0 errors, 1 warnings, 3 passed\n'), { errors: 0, warnings: 1 })
+  assert.deepEqual(scanFindings('   2 errors, 0 warnings, 1 passed'), { errors: 2, warnings: 0 })
+  assert.deepEqual(scanFindings('1 error, 1 warning'), { errors: 1, warnings: 1 })
+  assert.equal(scanFindings('no totals here'), null)
+  assert.equal(scanFindings(undefined), null)
+})

@@ -205,15 +205,33 @@
             'Or run the integrity check from a terminal: npx clawsouls soulscan'
           )
         }
-        if (result.error === 'timeout') return 'Timed out.\n\n' + result.output
+        if (result.error === 'timeout') {
+          var hint =
+            result.via === 'npx'
+              ? 'Timed out while running the clawsouls CLI through npx (the download may be blocked or slow).\n' +
+                'Install it once, then try again: npm install -g clawsouls'
+              : 'Timed out.'
+          return result.output ? hint + '\n\n' + result.output : hint
+        }
         if (result.error) return result.output || 'Could not run clawsouls: ' + result.error
         return (result.code === 0 ? okLine : alertLine + ' (exit ' + result.code + ')') + '\n\n' + result.output
+      }
+
+      function scanLine(result) {
+        var found = result.findings
+        if (!found) return 'Result: scan finished.'
+        if (!found.errors && !found.warnings) return 'Result: no issues found.'
+        return 'Result: ' + count(found.errors, 'error') + ', ' + count(found.warnings, 'warning') + '.'
+      }
+
+      function count(n, word) {
+        return n + ' ' + word + (n === 1 ? '' : 's')
       }
 
       el('refresh').addEventListener('click', refresh)
       el('scan').addEventListener('click', function () {
         runInto(this, 'scan.run', 'SoulScan', 'Scanning… the first run may download the clawsouls CLI.', function (result) {
-          return cliText(result, 'Result: no issues found.', 'Result: SoulScan reported findings')
+          return cliText(result, scanLine(result), 'Result: SoulScan reported findings')
         })
       })
       el('souls').addEventListener('click', function () {

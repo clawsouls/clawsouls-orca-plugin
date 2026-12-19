@@ -18,7 +18,7 @@ orca plugin install clawsouls/clawsouls-orca-plugin
 
 Orca asks you to approve the plugin, because it runs a worker. It asks for one capability, `workspace:read`, to learn which workspace is focused and where its folder is.
 
-Needs Orca 1.4.276 or newer and Node.js (`npx`) on your `PATH`. The `clawsouls` CLI is used when installed, and fetched through `npx -y clawsouls` otherwise.
+Needs Orca 1.4.276 or newer and Node.js (`npx`) on your `PATH`. The `clawsouls` CLI is used when installed, and fetched through `npx -y clawsouls` otherwise. If SoulScan times out on the `npx` path, install the CLI once with `npm install -g clawsouls`.
 
 ## What it reads and runs
 
